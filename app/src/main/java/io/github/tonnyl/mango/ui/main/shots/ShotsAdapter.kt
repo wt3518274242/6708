@@ -48,7 +48,7 @@ class ShotsAdapter(context: Context, list: List<Shot>) : RecyclerView.Adapter<Re
     }
 
     override fun onBindViewHolder(holderFollower: RecyclerView.ViewHolder?, position: Int) {
-        if (position <= mList.size) {
+        if (position < mList.size) {
             val shot = mList[position]
             with(holderFollower as ShotViewHolder) {
                 GlideLoader.loadAvatar(itemView.avatar, shot.user?.avatarUrl)
@@ -60,6 +60,10 @@ class ShotsAdapter(context: Context, list: List<Shot>) : RecyclerView.Adapter<Re
     }
 
     override fun getItemCount() = mList.size
+
+    fun getItem(position: Int): Shot? {
+        return if (position >= 0 && position < mList.size) mList[position] else null
+    }
 
     fun setItemClickListener(listener: OnRecyclerViewItemClickListener) {
         mListener = listener
