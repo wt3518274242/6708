@@ -43,6 +43,7 @@ class ShotsPresenter(view: ShotsContract.View, user: User) : ShotsContract.Prese
     private val mCompositeDisposable: CompositeDisposable
 
     private var mNextPageUrl: String? = null
+    private var mIsLoading = false
 
     private val mCachedShots = arrayListOf<Shot>()
 
@@ -65,59 +66,79 @@ class ShotsPresenter(view: ShotsContract.View, user: User) : ShotsContract.Prese
     }
 
     override fun loadShots() {
+        if (mIsLoading) {
+            return
+        }
+        mIsLoading = true
         mView.setLoadingIndicator(true)
+
         val disposable = ShotsRepository.listShotsOfUser(mUser.id)
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ response ->
+                    mIsLoading = false
                     mView.setLoadingIndicator(false)
                     mNextPageUrl = PageLinks(response).next
 
                     response.body()?.let {
                         mView.setEmptyViewVisibility(it.isEmpty())
-                        if (it.isNotEmpty()) {
-                            for (shot in it) {
-                                shot.user = mUser
-                            }
-                            if (mCachedShots.isNotEmpty()) {
-                                val size = mCachedShots.size
-                                mCachedShots.clear()
-                                mView.notifyDataAllRemoved(size)
+                        if (mCachedShots.isNotEmpty()) {
+                            val size = mCachedShots.size
+                            mCachedShots.clear()
+                            mView.notifyDataAllRemoved(size)
+                            if (it.isNotEmpty()) {
+                                for (shot in it) {
+                                    shot.user = mUser
+                                }
                                 mCachedShots.addAll(it)
                                 mView.notifyDataAdded(0, it.size)
-                            } else {
+                            }
+                        } else {
+                            if (it.isNotEmpty()) {
+                                for (shot in it) {
+                                    shot.user = mUser
+                                }
                                 mCachedShots.addAll(it)
                                 mView.showShots(mCachedShots)
                             }
                         }
                     }
                 }, {
-                    mView.setEmptyViewVisibility(true)
+                    mIsLoading = false
                     mView.setLoadingIndicator(false)
+                    if (mCachedShots.isEmpty()) {
+                        mView.setEmptyViewVisibility(true)
+                    }
+                    mView.showNetworkError()
                     it.printStackTrace()
                 })
         mCompositeDisposable.add(disposable)
     }
 
     override fun loadShotsOfNextPage() {
-        mNextPageUrl?.let {
-            val disposable = ShotsRepository.listShotsOfUserOfNextPage(it)
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe({ response ->
-                        mNextPageUrl = PageLinks(response).next
-
-                        response.body()?.let {
-                            val size = mCachedShots.size
-                            mCachedShots.addAll(it)
-                            mView.notifyDataAdded(size, it.size)
-                        }
-                    }, {
-                        mView.showNetworkError()
-                        it.printStackTrace()
-                    })
-            mCompositeDisposable.add(disposable)
+        if (mIsLoading || mNextPageUrl == null) {
+            return
         }
+        mIsLoading = true
+
+        val disposable = ShotsRepository.listShotsOfUserOfNextPage(mNextPageUrl!!)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe({ response ->
+                    mIsLoading = false
+                    mNextPageUrl = PageLinks(response).next
+
+                    response.body()?.let {
+                        val size = mCachedShots.size
+                        mCachedShots.addAll(it)
+                        mView.notifyDataAdded(size, it.size)
+                    }
+                }, {
+                    mIsLoading = false
+                    mView.showNetworkError()
+                    it.printStackTrace()
+                })
+        mCompositeDisposable.add(disposable)
     }
 
 }

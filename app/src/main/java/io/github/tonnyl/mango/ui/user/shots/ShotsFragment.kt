@@ -28,7 +28,6 @@ import android.support.v4.app.Fragment
 import android.support.v4.content.ContextCompat
 import android.support.v7.widget.GridLayoutManager
 import android.support.v7.widget.RecyclerView
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -50,7 +49,6 @@ class ShotsFragment : Fragment(), ShotsContract.View {
 
     private lateinit var mPresenter: ShotsContract.Presenter
 
-    private var mIsLoading = false
     private var mAdapter: ShotsAdapter? = null
 
     private var _binding: FragmentSimpleListBinding? = null
@@ -76,18 +74,20 @@ class ShotsFragment : Fragment(), ShotsContract.View {
         mPresenter.subscribe()
 
         binding.refreshLayout.setOnRefreshListener {
-            mIsLoading = true
             mPresenter.loadShots()
         }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView?, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
-                val layoutManager = recyclerView?.layoutManager as GridLayoutManager
-                if (dy > 0 && layoutManager.findLastVisibleItemPosition() == binding.recyclerView.adapter.itemCount - 1 && !mIsLoading) {
-                    Log.d("view", "load")
-                    mPresenter.loadShotsOfNextPage()
-                    mIsLoading = true
+                val layoutManager = recyclerView?.layoutManager as? GridLayoutManager ?: return
+                val adapter = binding.recyclerView.adapter ?: return
+                val itemCount = adapter.itemCount
+                if (dy > 0 && itemCount > 0) {
+                    val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+                    if (lastVisiblePosition >= 0 && lastVisiblePosition == itemCount - 1) {
+                        mPresenter.loadShotsOfNextPage()
+                    }
                 }
             }
         })
@@ -110,16 +110,16 @@ class ShotsFragment : Fragment(), ShotsContract.View {
         if (mAdapter == null) {
             mAdapter = ShotsAdapter(context ?: return, shots)
             mAdapter?.setItemClickListener({ _, position ->
-                context?.startActivity<ShotActivity>(ShotPresenter.EXTRA_SHOT to shots[position])
+                mAdapter?.getItem(position)?.let { shot ->
+                    context?.startActivity<ShotActivity>(ShotPresenter.EXTRA_SHOT to shot)
+                }
             })
             binding.recyclerView.adapter = mAdapter
         }
-
-        mIsLoading = false
     }
 
     override fun setEmptyViewVisibility(visible: Boolean) {
-        binding.emptyView.visibility = if (visible && (mAdapter == null)) View.VISIBLE else View.GONE
+        binding.emptyView.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     override fun showNetworkError() {
@@ -128,12 +128,10 @@ class ShotsFragment : Fragment(), ShotsContract.View {
 
     override fun notifyDataAllRemoved(size: Int) {
         mAdapter?.notifyItemRangeRemoved(0, size)
-        mIsLoading = false
     }
 
     override fun notifyDataAdded(startPosition: Int, size: Int) {
         mAdapter?.notifyItemRangeInserted(startPosition, size)
-        mIsLoading = false
     }
 
     private fun initViews() {
