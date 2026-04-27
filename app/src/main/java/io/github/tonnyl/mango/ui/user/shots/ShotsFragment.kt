@@ -119,7 +119,7 @@ class ShotsFragment : Fragment(), ShotsContract.View {
     }
 
     override fun setEmptyViewVisibility(visible: Boolean) {
-        binding.emptyView.visibility = if (visible && (mAdapter == null)) View.VISIBLE else View.GONE
+        binding.emptyView.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     override fun showNetworkError() {

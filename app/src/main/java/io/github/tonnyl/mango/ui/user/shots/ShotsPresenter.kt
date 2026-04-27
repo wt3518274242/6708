@@ -82,17 +82,22 @@ class ShotsPresenter(view: ShotsContract.View, user: User) : ShotsContract.Prese
 
                     response.body()?.let {
                         mView.setEmptyViewVisibility(it.isEmpty())
-                        if (it.isNotEmpty()) {
-                            for (shot in it) {
-                                shot.user = mUser
-                            }
-                            if (mCachedShots.isNotEmpty()) {
-                                val size = mCachedShots.size
-                                mCachedShots.clear()
-                                mView.notifyDataAllRemoved(size)
+                        if (mCachedShots.isNotEmpty()) {
+                            val size = mCachedShots.size
+                            mCachedShots.clear()
+                            mView.notifyDataAllRemoved(size)
+                            if (it.isNotEmpty()) {
+                                for (shot in it) {
+                                    shot.user = mUser
+                                }
                                 mCachedShots.addAll(it)
                                 mView.notifyDataAdded(0, it.size)
-                            } else {
+                            }
+                        } else {
+                            if (it.isNotEmpty()) {
+                                for (shot in it) {
+                                    shot.user = mUser
+                                }
                                 mCachedShots.addAll(it)
                                 mView.showShots(mCachedShots)
                             }
@@ -101,7 +106,9 @@ class ShotsPresenter(view: ShotsContract.View, user: User) : ShotsContract.Prese
                 }, {
                     mIsLoading = false
                     mView.setLoadingIndicator(false)
-                    mView.setEmptyViewVisibility(true)
+                    if (mCachedShots.isEmpty()) {
+                        mView.setEmptyViewVisibility(true)
+                    }
                     mView.showNetworkError()
                     it.printStackTrace()
                 })

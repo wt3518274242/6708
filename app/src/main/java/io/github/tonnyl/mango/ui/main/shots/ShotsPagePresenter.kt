@@ -88,14 +88,16 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
 
             response.body()?.let {
                 mView.setEmptyContentVisibility(it.isEmpty())
-                if (it.isNotEmpty()) {
-                    if (mShotsList.isNotEmpty()) {
-                        val size = mShotsList.size
-                        mShotsList.clear()
-                        mView.notifyDataAllRemoved(size)
+                if (mShotsList.isNotEmpty()) {
+                    val size = mShotsList.size
+                    mShotsList.clear()
+                    mView.notifyDataAllRemoved(size)
+                    if (it.isNotEmpty()) {
                         mShotsList.addAll(it)
                         mView.notifyDataAdded(0, mShotsList.size)
-                    } else {
+                    }
+                } else {
+                    if (it.isNotEmpty()) {
                         mShotsList.addAll(it)
                         mView.showResults(mShotsList)
                     }
@@ -106,7 +108,9 @@ class ShotsPagePresenter(view: ShotsPageContract.View, type: Int) : ShotsPageCon
         val onError: (Throwable) -> Unit = {
             mIsLoading = false
             mView.setLoadingIndicator(false)
-            mView.setEmptyContentVisibility(true)
+            if (mShotsList.isEmpty()) {
+                mView.setEmptyContentVisibility(true)
+            }
             mView.showNetworkError()
             it.printStackTrace()
         }
