@@ -46,10 +46,12 @@ class ShotsAdapter(context: Context, list: List<Shot>) : RecyclerView.Adapter<Re
     }
 
     override fun onBindViewHolder(holderFollower: RecyclerView.ViewHolder?, position: Int) {
-        val shot = mList[position]
-        with(holderFollower as ShotViewHolder) {
-            itemView.tag_gif.visibility = if (shot.animated) View.VISIBLE else View.GONE
-            GlideLoader.loadNormal(itemView.image_view, shot.images.best())
+        if (position < mList.size) {
+            val shot = mList[position]
+            with(holderFollower as ShotViewHolder) {
+                itemView.tag_gif.visibility = if (shot.animated) View.VISIBLE else View.GONE
+                GlideLoader.loadNormal(itemView.image_view, shot.images.best())
+            }
         }
     }
 

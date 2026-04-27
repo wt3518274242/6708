@@ -81,9 +81,14 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView?, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
-                val layoutManager = recyclerView?.layoutManager as LinearLayoutManager
-                if (dy > 0 && layoutManager.findLastVisibleItemPosition() == binding.recyclerView.adapter.itemCount - 1) {
-                    mPresenter.listMoreShots()
+                val layoutManager = recyclerView?.layoutManager as? LinearLayoutManager ?: return
+                val adapter = binding.recyclerView.adapter ?: return
+                val itemCount = adapter.itemCount
+                if (dy > 0 && itemCount > 0) {
+                    val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+                    if (lastVisiblePosition >= 0 && lastVisiblePosition == itemCount - 1) {
+                        mPresenter.listMoreShots()
+                    }
                 }
             }
         })
