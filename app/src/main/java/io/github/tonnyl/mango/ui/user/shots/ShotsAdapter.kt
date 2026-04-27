@@ -55,6 +55,10 @@ class ShotsAdapter(context: Context, list: List<Shot>) : RecyclerView.Adapter<Re
 
     override fun getItemCount() = mList.size
 
+    fun getItem(position: Int): Shot? {
+        return if (position >= 0 && position < mList.size) mList[position] else null
+    }
+
     fun setItemClickListener(listener: ((view: View, position: Int) -> Unit)?) {
         mListener = listener
     }
