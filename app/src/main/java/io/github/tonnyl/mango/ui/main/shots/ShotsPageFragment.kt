@@ -51,7 +51,6 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
 
     private lateinit var mPresenter: ShotsPageContract.Presenter
     private var mAdapter: ShotsAdapter? = null
-    private var mIsLoading = false
 
     private var _binding: FragmentSimpleListBinding? = null
     private val binding get() = _binding!!
@@ -76,17 +75,20 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
         initViews()
 
         binding.refreshLayout.setOnRefreshListener {
-            mIsLoading = true
             mPresenter.listShots()
         }
 
         binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView?, dx: Int, dy: Int) {
                 super.onScrolled(recyclerView, dx, dy)
-                val layoutManager = recyclerView?.layoutManager as LinearLayoutManager
-                if (dy > 0 && layoutManager.findLastVisibleItemPosition() == binding.recyclerView.adapter.itemCount - 1 && !mIsLoading) {
-                    mPresenter.listMoreShots()
-                    mIsLoading = true
+                val layoutManager = recyclerView?.layoutManager as? LinearLayoutManager ?: return
+                val adapter = binding.recyclerView.adapter ?: return
+                val itemCount = adapter.itemCount
+                if (dy > 0 && itemCount > 0) {
+                    val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+                    if (lastVisiblePosition >= 0 && lastVisiblePosition == itemCount - 1) {
+                        mPresenter.listMoreShots()
+                    }
                 }
             }
         })
@@ -128,12 +130,14 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
                 mAdapter?.setItemClickListener(object : OnRecyclerViewItemClickListener {
 
                     override fun onItemClick(view: View, position: Int) {
-                        it.startActivity<ShotActivity>(ShotPresenter.EXTRA_SHOT to results[position])
+                        mAdapter?.getItem(position)?.let { shot ->
+                            context?.startActivity<ShotActivity>(ShotPresenter.EXTRA_SHOT to shot)
+                        }
                     }
 
                     override fun onAvatarClick(view: View, position: Int) {
-                        results[position].user?.let {
-                            context?.startActivity<UserProfileActivity>(UserProfilePresenter.EXTRA_USER to it)
+                        mAdapter?.getItem(position)?.user?.let { user ->
+                            context?.startActivity<UserProfileActivity>(UserProfilePresenter.EXTRA_USER to user)
                         }
                     }
 
@@ -141,9 +145,6 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
             }
             binding.recyclerView.adapter = mAdapter
         }
-
-        mIsLoading = false
-
     }
 
     override fun showNetworkError() {
@@ -156,12 +157,10 @@ class ShotsPageFragment : Fragment(), ShotsPageContract.View {
 
     override fun notifyDataAllRemoved(size: Int) {
         mAdapter?.notifyItemRangeRemoved(0, size)
-        mIsLoading = false
     }
 
     override fun notifyDataAdded(startPosition: Int, size: Int) {
         mAdapter?.notifyItemRangeInserted(startPosition, size)
-        mIsLoading = false
     }
 
 }
